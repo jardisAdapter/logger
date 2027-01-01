@@ -12,6 +12,6 @@ class LogErrorLog extends LogCommand
     public function __construct(string $logLevel)
     {
         parent::__construct($logLevel);
-        $this->setStream(STDERR);
+        $this->setStream(fopen('php://stderr', 'w') ?: null);
     }
 }

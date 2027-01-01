@@ -137,11 +137,16 @@ class LogCommand implements StreamableLogCommandInterface
 
     protected function closeStream(): void
     {
-        // Only close if we own the stream and it's not STDOUT/STDERR
-        if ($this->stream && is_resource($this->stream) && $this->ownsStream) {
-            if (!in_array($this->stream, [STDOUT, STDERR], true)) {
-                fclose($this->stream);
-            }
+        if (!$this->ownsStream || !is_resource($this->stream)) {
+            return;
+        }
+
+        // STDOUT and STDERR stay open. Both constants exist on the command line only, not under PHP-FPM.
+        $isStandardStream = (defined('STDOUT') && $this->stream === STDOUT)
+            || (defined('STDERR') && $this->stream === STDERR);
+
+        if (!$isStandardStream) {
+            fclose($this->stream);
         }
     }
 

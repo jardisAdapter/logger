@@ -12,6 +12,6 @@ class LogConsole extends LogCommand
     public function __construct(string $logLevel)
     {
         parent::__construct($logLevel);
-        $this->setStream(STDOUT);
+        $this->setStream(fopen('php://stdout', 'w') ?: null);
     }
 }

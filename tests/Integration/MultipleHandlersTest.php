@@ -155,4 +155,56 @@ class MultipleHandlersTest extends TestCase
         $this->assertStringNotContainsString('Order processed successfully', $errorLog);
         $this->assertStringContainsString('Payment gateway timeout', $errorLog);
     }
+
+    /**
+     * PHP-FPM and the built-in web server do not define STDOUT and STDERR, the command line does.
+     * So the handlers run in a real request here, including their destructors.
+     */
+    public function testStreamHandlersWorkInAWebRequest(): void
+    {
+        $output = sys_get_temp_dir() . '/server_' . uniqid();
+        $address = '127.0.0.1:' . $this->freePort();
+        $server = proc_open(
+            [PHP_BINARY, '-S', $address, dirname(__DIR__) . '/Fixtures/web-request.php'],
+            [['file', '/dev/null', 'r'], ['file', $output . '.out', 'w'], ['file', $output . '.err', 'w']],
+            $pipes,
+            null,
+            ['LOGGER_TEST_FILE' => $this->appLogPath] + getenv()
+        );
+        $this->assertIsResource($server);
+
+        try {
+            $response = false;
+            for ($i = 0; $i < 100 && $response === false; $i++) {
+                usleep(50_000);
+                $response = @file_get_contents('http://' . $address . '/');
+            }
+        } finally {
+            proc_terminate($server);
+            proc_close($server);
+            $stdout = (string) file_get_contents($output . '.out');
+            $stderr = (string) file_get_contents($output . '.err');
+            unlink($output . '.out');
+            unlink($output . '.err');
+        }
+
+        $this->assertSame(
+            '{"constants":false,"console":"ok","errorlog":"ok","file":"ok"}',
+            $response,
+            $stderr
+        );
+        $this->assertStringContainsString('"message": "from console"', $stdout);
+        $this->assertStringContainsString('"message": "from errorlog"', $stderr);
+        $this->assertStringContainsString('"message": "from file"', (string) file_get_contents($this->appLogPath));
+    }
+
+    private function freePort(): int
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+        $this->assertIsResource($socket);
+        $name = (string) stream_socket_get_name($socket, false);
+        fclose($socket);
+
+        return (int) substr($name, strrpos($name, ':') + 1);
+    }
 }

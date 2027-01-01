@@ -24,7 +24,7 @@ new LoggerBuilder(string $context)
 
 // Stream
 ->addConsole(string $level, ?string $name = null, ?LogFormatInterface $format = null)
-->addFile(string $level, string $path, ?string $name = null, ?LogFormatInterface $format = null)
+->addFile(string $level, string $path, ?string $name = null, ?LogFormatInterface $format = null)  // creates a missing directory
 ->addErrorLog(string $level, ?string $name = null)
 ->addSyslog(string $level, ?string $name = null)
 

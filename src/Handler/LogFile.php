@@ -19,15 +19,18 @@ class LogFile extends LogCommand
      * Constructor for initializing the logger with a specified log level and output file.
      *
      * @param string $logLevel The logging level, e.g., 'info', 'debug', etc.
-     * @param string $file The file path where logs should be written.
+     * @param string $file The file path where logs should be written. A missing directory is created.
      * @return void
-     * @throws InvalidArgumentException If the directory for the provided file does not exist.
+     * @throws InvalidArgumentException If the path names no directory or the directory cannot be created.
      */
     public function __construct(string $logLevel, string $file)
     {
         $directory = dirname($file);
-        if (!is_dir($directory) || $directory === '.') {
-            throw new InvalidArgumentException("Directory not found : " . $directory);
+        if (
+            $directory === '.'
+            || (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory))
+        ) {
+            throw new InvalidArgumentException("Directory not found and could not be created: " . $directory);
         }
 
         $this->filePath = $file;
